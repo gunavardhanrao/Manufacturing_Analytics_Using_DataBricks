@@ -1,0 +1,54 @@
+
+# Manufacturing Production & Quality Analytics
+# Databricks Job Configuration
+# Sanitized configuration for public repository
+
+variables:
+  pipeline_id:
+    description: Manufacturing Lakeflow SDP pipeline ID
+
+  warehouse_id:
+    description: SQL warehouse ID
+
+  dashboard_id:
+    description: Manufacturing AI/BI dashboard ID
+
+  subscriber_email:
+    description: Dashboard subscriber email address
+
+resources:
+  jobs:
+    Manufacturing_ETL_Pipeline:
+      name: Manufacturing_ETL_Pipeline
+
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/manufacturing/manufacturing_schema/landing/
+
+      tasks:
+        - task_key: Manufacturing_SDP
+          pipeline_task:
+            pipeline_id: ${var.pipeline_id}
+            full_refresh: true
+
+        - task_key: Manufacturing_Dashboard
+          depends_on:
+            - task_key: Manufacturing_SDP
+
+          dashboard_task:
+            subscription:
+              subscribers:
+                - user_name: ${var.subscriber_email}
+              custom_subject: "Manufacturing Analytics Dashboard"
+              attachment:
+                page_attachment:
+                  page_selection: PAGE_SELECTION_ALL
+
+            warehouse_id: ${var.warehouse_id}
+            dashboard_id: ${var.dashboard_id}
+
+      queue:
+        enabled: true
+
+      performance_target: PERFORMANCE_OPTIMIZED
